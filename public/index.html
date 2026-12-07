@@ -3342,14 +3342,13 @@ function memberStatsFor(phone,from,to,fallbackName){
   const bookingName=allForPhone.length?allForPhone.reduce((a,b)=>a.date>b.date?a:b).name:null;
   const name=fallbackName||bookingName||'—';
 
-  // ── Total Spending: sum of all transactions in current calendar year ──
-  const curYear=new Date().getFullYear();
-  const totalSpending=(transactions||[]).filter(t=>t.memberPhone===phone&&t.date.startsWith(curYear+'-')).reduce((s,t)=>s+t.finalAmount,0);
+  // ── Total Spending: sum of ALL transactions (lifetime, no yearly reset) ──
+  const totalSpending=(transactions||[]).filter(t=>t.memberPhone===phone).reduce((s,t)=>s+t.finalAmount,0);
   const tier=getTier(totalSpending);
   return{name,visits,lastVisit,avgPax,totalSpending,tier};
 }
 
-// Returns tier info based on current-year total spending
+// Returns tier info based on lifetime total spending
 function getTier(spending){
   if(spending>=20000000)return{name:'Gold',color:'#C5A25D'};
   if(spending>=10000000)return{name:'Silver',color:'#A8A9AD'};
@@ -3682,7 +3681,7 @@ function openMemberDetail(id){
   document.getElementById('md-lastvisit').textContent=stats.lastVisit?aFmtDate(stats.lastVisit):'—';
   document.getElementById('md-avgpax').textContent=stats.visits?stats.avgPax+' pax':'—';
   document.getElementById('md-spend').textContent=stats.totalSpending?fmtRp(stats.totalSpending):'Rp 0';
-  document.getElementById('md-spend-label').textContent='Spend ('+new Date().getFullYear()+')';
+  document.getElementById('md-spend-label').textContent='Total Spend';
 
   // Profile card color — teal if no tier, tier gradient if has tier
   const profileCard=document.getElementById('md-profile');
@@ -4573,8 +4572,7 @@ function computeRecommendedPromo(phone){
   const nextVisit=visitCount+1;
 
   // Get member's tier
-  const curYear=new Date().getFullYear();
-  const spending=(transactions||[]).filter(t=>t.memberPhone===phone&&t.date.startsWith(curYear+'-')).reduce((s,t)=>s+t.finalAmount,0);
+  const spending=(transactions||[]).filter(t=>t.memberPhone===phone).reduce((s,t)=>s+t.finalAmount,0);
   const tier=getTier(spending);
   const tierValue=tier?tier.name.toLowerCase():'notier';
 
@@ -4623,8 +4621,7 @@ function getEligiblePromos(){
     memberPhone=ntSelectedMember.phone;
     const txns=(transactions||[]).filter(t=>t.memberPhone===memberPhone);
     nextVisit=txns.length+1;
-    const curYear=new Date().getFullYear();
-    const spending=txns.filter(t=>t.date.startsWith(curYear+'-')).reduce((s,t)=>s+t.finalAmount,0);
+    const spending=txns.reduce((s,t)=>s+t.finalAmount,0);
     const tier=getTier(spending);
     tierValue=tier?tier.name.toLowerCase():'notier';
     // Get birthday from members array
